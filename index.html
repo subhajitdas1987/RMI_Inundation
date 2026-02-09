@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Majuro & Kwajalein – Sea Level Rise Inundation Viewer</title>
+
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ========== RESET & BASE STYLES ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body,
+        #map {
+            height: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .leaflet-container {
+            background-color: #e6f2ff !important;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* ========== LAYOUT COMPONENTS ========== */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* ========== COMPANY LOGO ========== */
+        .company-logo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 16px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 220px;
+        }
+
+        .logo-image {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .logo-text {
+            flex: 1;
+        }
+
+        .logo-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            line-height: 1.2;
+        }
+
+        .logo-subtitle {
+            font-size: 10px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        /* ========== COORDINATE DISPLAY - COMPACT ========== */
+        .coordinate-display {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 16px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            height: 40px;
+        }
+
+        .coordinate-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .coordinate-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .coordinate-label {
+            color: #666;
+            font-weight: 500;
+            font-size: 11px;
+        }
+
+        .coordinate-value {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.02);
+            transition: background 0.2s ease;
+        }
+
+        .coordinate-value:hover {
+            background: rgba(31, 79, 216, 0.05);
+        }
+
+        .coordinate-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .copy-coordinates-btn {
+            background: rgba(31, 79, 216, 0.1);
+            border: 1px solid rgba(31, 79, 216, 0.2);
+            color: #1f4fd8;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .copy-coordinates-btn:hover {
+            background: rgba(31, 79, 216, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .copy-coordinates-btn.copied {
+            background: rgba(40, 167, 69, 0.1);
+            border-color: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+
+        .coordinate-system {
+            color: #888;
+            font-size: 10px;
+            font-style: italic;
+        }
+
+        /* ========== COMPANY LOGO IN COORDINATE BAR ========== */
+        .company-logo-small {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-right: 16px;
+            padding-right: 16px;
+            border-right: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .logo-image-small {
+            width: 32px; /* Slightly larger for better visibility */
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .logo-image-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .logo-image-small:hover img {
+            transform: scale(1.05);
+        }
+
+        /* Remove text container entirely */
+        .logo-text-small {
+            display: none; /* Hide the text container */
+        }
+
+        /* Update coordinate display to accommodate logo */
+        .coordinate-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .coordinate-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Remove old company-logo styles */
+        .company-logo {
+            display: none;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            .company-logo-small {
+                display: none;
+            }
+
+            .coordinate-info {
+                gap: 8px;
+            }
+        }
+
+        /* ========== SIDEBAR ========== */
+        .island-details-sidebar {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.98);
+            border-right: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            background: linear-gradient(135deg, #1f4fd8, #163bb0);
+            color: white;
+        }
+
+        .sidebar-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 13px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .island-info-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* ========== ISLAND INFO SECTIONS ========== */
+        .island-info-section {
+            margin-bottom: 24px;
+        }
+
+        .island-info-section h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .island-info-section h4 i {
+            color: #1f4fd8;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .info-item {
+            background: rgba(31, 79, 216, 0.05);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(31, 79, 216, 0.1);
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1f4fd8;
+        }
+
+        .info-description {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+            margin-top: 16px;
+        }
+
+        /* ========== INUNDATION STATUS ========== */
+        .inundation-status {
+            background: rgba(31, 79, 216, 0.08);
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 8px;
+            border: 1px solid rgba(31, 79, 216, 0.15);
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(31, 79, 216, 0.1);
+        }
+
+        .status-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .status-label {
+            font-size: 13px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .status-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f4fd8;
+        }
+
+        /* ========== DISCLAIMER SECTION ========== */
+        .disclaimer-section {
+            background: rgba(255, 243, 205, 0.15);
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .disclaimer-section h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .disclaimer-section h4 i {
+            color: #856404;
+        }
+
+        .disclaimer-text {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #856404;
+        }
+
+        .disclaimer-text ul {
+            margin-top: 8px;
+            padding-left: 20px;
+        }
+
+        .disclaimer-text li {
+            margin-bottom: 4px;
+        }
+
+        /* ========== ISLAND SELECTOR ========== */
+        .island-selector {
+            position: absolute;
+            top: 20px;
+            left: 340px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            min-width: 280px;
+        }
+
+        .island-tabs {
+            display: flex;
+        }
+
+        .island-tab {
+            flex: 1;
+            padding: 16px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .island-tab:hover {
+            color: #1f4fd8;
+            background: rgba(31, 79, 216, 0.05);
+        }
+
+        .island-tab.active {
+            color: #1f4fd8;
+            background: linear-gradient(135deg, rgba(31, 79, 216, 0.1), rgba(31, 79, 216, 0.05));
+        }
+
+        .island-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 3px;
+            background: linear-gradient(90deg, #1f4fd8, #00B7D4);
+            border-radius: 3px 3px 0 0;
+        }
+
+        /* ========== SCENARIO SELECTOR ========== */
+        .scenario-selector {
+            position: absolute;
+            top: 90px;
+            left: 340px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 20px;
+            min-width: 280px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .scenario-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scenario-title i {
+            color: #1f4fd8;
+        }
+
+        .scenario-group {
+            margin-bottom: 20px;
+        }
+
+        .scenario-group-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .scenario-option {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .scenario-option:hover {
+            background: rgba(31, 79, 216, 0.08);
+        }
+
+        .scenario-option.active {
+            background: rgba(31, 79, 216, 0.12);
+            border-color: rgba(31, 79, 216, 0.3);
+        }
+
+        .scenario-checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .scenario-group:not(:last-child) .scenario-option.active .scenario-checkbox {
+            background: #1f4fd8;
+            border-color: #1f4fd8;
+        }
+
+        .scenario-group:not(:last-child) .scenario-option.active .scenario-checkbox::after {
+            content: '●';
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .scenario-group:last-child .scenario-option.active .scenario-checkbox {
+            background: #1f4fd8;
+            border-color: #1f4fd8;
+        }
+
+        .scenario-group:last-child .scenario-option.active .scenario-checkbox::after {
+            content: '✓';
+            font-size: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .scenario-label {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .scenario-year {
+            font-size: 11px;
+            color: #666;
+            font-weight: 500;
+            background: rgba(0, 0, 0, 0.06);
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            white-space: nowrap;
+        }
+
+        /* ========== LOCATION MARKERS ========== */
+        .location-marker {
+            background: none;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .location-circle {
+            width: 12px;
+            height: 12px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            animation: pulse 2s infinite;
+            transition: all 0.3s ease;
+        }
+
+        .location-label {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            color: #c41e3a;
+            text-shadow:
+                2px 2px 4px rgba(255, 255, 255, 0.95),
+                0px 0px 8px rgba(255, 255, 255, 0.9),
+                -2px -2px 4px rgba(255, 255, 255, 0.95);
+            padding: 4px 8px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(245, 247, 250, 0.98));
+            border-radius: 8px;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            box-shadow:
+                0 2px 12px rgba(0, 0, 0, 0.15),
+                0 1px 4px rgba(0, 0, 0, 0.1);
+            pointer-events: none;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(8px);
+            letter-spacing: 0.02em;
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            min-width: max-content;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .location-marker.show-labels .location-label {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .location-marker.zoom-level-15 .location-label {
+            font-size: 11px;
+            padding: 4px 8px;
+            top: -26px;
+        }
+
+        .location-marker.zoom-level-16 .location-label {
+            font-size: 12px;
+            padding: 5px 10px;
+            top: -28px;
+        }
+
+        .location-marker.zoom-level-17 .location-label {
+            font-size: 13px;
+            padding: 6px 12px;
+            top: -30px;
+            max-width: 150px;
+        }
+
+        .location-marker.zoom-level-18 .location-label,
+        .location-marker.zoom-level-19 .location-label,
+        .location-marker.zoom-level-20 .location-label {
+            font-size: 14px;
+            padding: 7px 14px;
+            top: -32px;
+            max-width: 180px;
+            font-weight: 700;
+        }
+
+        .location-marker:hover .location-circle {
+            transform: scale(1.5);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .location-marker:hover .location-label {
+            transform: translateX(-50%) translateY(-5px);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(235, 240, 250, 0.98));
+            box-shadow:
+                0 4px 16px rgba(255, 107, 107, 0.2),
+                0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 1002 !important;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 107, 107, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 107, 107, 0);
+            }
+        }
+
+        /* ========== POPUP STYLES ========== */
+        .location-popup {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .location-popup .leaflet-popup-content-wrapper {
+            border-radius: 16px;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(31, 79, 216, 0.2);
+        }
+
+        .location-popup .leaflet-popup-content {
+            margin: 0;
+            width: 300px !important;
+        }
+
+        .popup-header {
+            background: linear-gradient(135deg, #1f4fd8, #163bb0);
+            color: white;
+            padding: 20px;
+        }
+
+        .popup-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .popup-subtitle {
+            font-size: 13px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .popup-content {
+            padding: 20px;
+            background: white;
+        }
+
+        .popup-section {
+            margin-bottom: 16px;
+        }
+
+        .popup-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .popup-section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .popup-section-title i {
+            color: #1f4fd8;
+            font-size: 14px;
+        }
+
+        .popup-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .popup-info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-info-label {
+            font-size: 11px;
+            color: #888;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .popup-info-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .popup-description {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+            margin-top: 8px;
+        }
+
+        /* ========== LEGEND ========== */
+        .inundation-legend {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 20px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            max-width: 280px;
+            z-index: 500 !important;
+        }
+
+        .legend-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .inundation-legend h4 {
+            margin: 0;
+            font-size: 15px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .legend-toggle {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .legend-toggle:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #333;
+        }
+
+        .legend-content {
+            transition: all 0.3s ease;
+            max-height: 500px;
+            overflow: hidden;
+        }
+
+        .legend-content.collapsed {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+            min-height: 28px;
+        }
+
+        .legend-color {
+            width: 28px;
+            height: 28px;
+            margin-right: 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-color.point {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 16px;
+            margin-left: 6px;
+        }
+
+        .legend-color.line {
+            width: 28px;
+            height: 4px;
+            margin-right: 12px;
+        }
+
+        .legend-color.polygon {
+            width: 24px;
+            height: 24px;
+            margin-right: 12px;
+        }
+
+        .legend-text {
+            flex: 1;
+            color: #444;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .legend-note {
+            font-size: 11px;
+            color: #666;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            line-height: 1.4;
+        }
+
+        .legend-section {
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .legend-section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* ========== LOADING INDICATORS ========== */
+        .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1f4fd8, #00B7D4);
+            color: white;
+            padding: 20px 32px;
+            border-radius: 16px;
+            z-index: 1000;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 12px 32px rgba(31, 79, 216, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .loading-indicator i {
+            font-size: 18px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========== STATUS INDICATOR ========== */
+        .status-indicator {
+            position: absolute;
+            bottom: 50px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 12px;
+            z-index: 1000;
+            font-size: 12px;
+            font-weight: 500;
+            max-width: 300px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* ========== RESPONSIVE DESIGN ========== */
+        @media (max-width: 1024px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .island-details-sidebar {
+                width: 100%;
+                height: 300px;
+                border-right: none;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            }
+
+            .island-selector {
+                left: 20px;
+                top: 320px;
+            }
+
+            .scenario-selector {
+                left: 20px;
+                top: 400px;
+            }
+
+            .coordinate-display {
+                bottom: 0;
+                left: 0;
+                right: 0;
+            }
+
+            .status-indicator {
+                bottom: 50px;
+            }
+
+            .company-logo {
+                top: 340px;
+                right: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .island-selector {
+                top: 320px;
+                left: 10px;
+                right: 10px;
+                min-width: auto;
+            }
+
+            .scenario-selector {
+                top: 400px;
+                left: 10px;
+                right: 10px;
+                min-width: auto;
+                max-height: 50vh;
+            }
+
+            .company-logo {
+                top: 340px;
+                left: 10px;
+                right: 10px;
+                max-width: none;
+            }
+
+            .coordinate-info {
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .coordinate-item {
+                flex: 1;
+                min-width: 120px;
+            }
+
+            .coordinate-actions {
+                display: none;
+            }
+
+            .island-tab {
+                padding: 14px 16px;
+                font-size: 14px;
+            }
+
+            .location-label {
+                font-size: 10px;
+                padding: 3px 6px;
+            }
+
+            .inundation-legend {
+                bottom: 50px;
+                right: 10px;
+                max-width: 240px;
+            }
+
+            .status-indicator {
+                bottom: 50px;
+                right: 10px;
+                max-width: 200px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .island-selector {
+                min-width: 240px;
+            }
+
+            .island-tab {
+                padding: 12px;
+                font-size: 13px;
+            }
+
+            .scenario-selector {
+                padding: 16px;
+            }
+
+            .coordinate-display {
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+
+            .coordinate-label {
+                font-size: 10px;
+            }
+
+            .coordinate-value {
+                font-size: 11px;
+            }
+
+            .location-popup .leaflet-popup-content {
+                width: 280px !important;
+            }
+        }
+
+        /* ========== ANIMATIONS ========== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar with Island Details -->
+        <div class="island-details-sidebar fade-in" id="islandSidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">Majuro Atoll</div>
+                <div class="sidebar-subtitle">Sea Level Rise Inundation Exposure</div>
+            </div>
+            <div class="island-info-content" id="islandInfoContent">
+                <div class="island-info-section">
+                    <h4><i class="fas fa-info-circle"></i> Overview</h4>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Total Land Area</div>
+                            <div class="info-value" id="totalArea">9.7 km²</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Population</div>
+                            <div class="info-value" id="population">27,797</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Average Elevation</div>
+                            <div class="info-value" id="elevation">2.1 m</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Islands</div>
+                            <div class="info-value" id="islandCount">64</div>
+                        </div>
+                    </div>
+                    <div class="info-description">
+                        Majuro Atoll is the capital and largest city of the Marshall Islands. It consists of narrow land
+                        masses with an average width of only 200 meters. Over 50% of the population lives within 100
+                        meters of the shoreline.
+                    </div>
+                </div>
+
+                <div class="island-info-section">
+                    <h4><i class="fas fa-chart-area"></i> Inundation Status</h4>
+                    <div class="inundation-status">
+                        <div class="status-item">
+                            <span class="status-label">Selected Scenario</span>
+                            <span class="status-value" id="currentScenario">SSP2-4.5 (0.28m)</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Inundation Area</span>
+                            <span class="status-value" id="inundatedArea">0.0 km²</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Marine Inundation</span>
+                            <span class="status-value" id="marineArea">0.0 km²</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Low-lying Inundation</span>
+                            <span class="status-value" id="lowlandArea">0.0 km²</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer Section -->
+                <div class="disclaimer-section">
+                    <h4><i class="fas fa-exclamation-triangle"></i> Important Disclaimer</h4>
+                    <div class="disclaimer-text">
+                        <p><strong>This map is for informational purposes only and should not be used for
+                                decision-making without professional validation.</strong></p>
+                        <ul>
+                            <li>Inundation projections are based on sea level rise scenarios.</li>
+                            <li>Actual inundation may vary due to tides, storms, and coastal protection infrastructure
+                            </li>
+                            <li>Building footprints are approximate and may not reflect current conditions</li>
+                            <li>Elevation data limitations may affect accuracy in specific locations.</li>
+                            <li>Always verify with local authorities and recent surveys for planning purposes</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map" style="flex: 1;"></div>
+    </div>
+
+
+    <!-- Island Selector -->
+    <div class="island-selector fade-in">
+        <div class="island-tabs">
+            <button class="island-tab active" id="tabMajuro" data-island="majuro">
+                <i class="fas fa-map-marker-alt"></i> Majuro Atoll
+            </button>
+            <button class="island-tab" id="tabKwajalein" data-island="kwajalein">
+                <i class="fas fa-map-marker-alt"></i> Kwajalein Atoll
+            </button>
+        </div>
+    </div>
+
+    <!-- Scenario Selector -->
+    <div class="scenario-selector fade-in">
+        <div class="scenario-title">
+            <i class="fas fa-layer-group"></i> Scenario Layers
+        </div>
+
+        <div class="scenario-group">
+            <div class="scenario-group-title">SSP2-4.5</div>
+            <div class="scenario-option active" data-scenario="ssp2-028">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">0.28 m Inundation</span>
+                <span class="scenario-year">2050</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-074">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">0.74 m Inundation</span>
+                <span class="scenario-year">2100</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-122">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.22 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-146">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.46 m Inundation</span>
+                <span class="scenario-year">2050</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-182">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.82 m Inundation</span>
+                <span class="scenario-year">2050</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-192">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.92 m Inundation</span>
+                <span class="scenario-year">2100</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-228">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">2.28 m Inundation</span>
+                <span class="scenario-year">2100</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-240">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">2.40 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp2-276">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">2.76 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+        </div>
+
+        <div class="scenario-group">
+            <div class="scenario-group-title">SSP5-8.5</div>
+            <div class="scenario-option" data-scenario="ssp5-031">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">0.31 m Inundation</span>
+                <span class="scenario-year">2050</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp5-097">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">0.97 m Inundation</span>
+                <span class="scenario-year">2100</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp5-149">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.49 m Inundation</span>
+                <span class="scenario-year">2050</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp5-166">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.66 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp5-215">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">2.15 m Inundation</span>
+                <span class="scenario-year">2100</span>
+            </div>
+            <div class="scenario-option" data-scenario="ssp5-284">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">2.84 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+        </div>
+        <!-- Spring Tide Group -->
+        <div class="scenario-group">
+            <div class="scenario-group-title">Spring Tide</div>
+            <div class="scenario-option" data-scenario="springtide-118">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.18 m Inundation</span>
+                <span class="scenario-year">2150</span>
+            </div>
+            <div class="scenario-option" data-scenario="springtide-154">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">1.54 m Inundation</span>
+                <span class="scenario-year">2250</span>
+            </div>
+        </div>
+
+        <!-- Base Layers Group -->
+        <div class="scenario-group">
+            <div class="scenario-group-title">Base Layers</div>
+            <div class="scenario-option active" data-scenario="locations">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">Locations</span>
+            </div>
+            <div class="scenario-option active" data-scenario="shoreline">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">Shoreline</span>
+            </div>
+            <div class="scenario-option active" data-scenario="buildings">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">Buildings</span>
+            </div>
+            <div class="scenario-option active" data-scenario="data-unavailable">
+                <div class="scenario-checkbox"></div>
+                <span class="scenario-label">Data Unavailable Areas</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Coordinate Display - Compact Bottom Bar with Company Logo -->
+    <div class="coordinate-display fade-in" id="coordinateDisplay">
+        <div class="coordinate-info">
+            <!-- Company Logo Only -->
+            <div class="company-logo-small">
+                <div class="logo-image-small">
+                    <!-- Your PNG logo here -->
+                    <img src="img/MI_1.png" alt="Company Logo">
+                </div>
+            </div>
+
+            <div class="coordinate-item">
+                <span class="coordinate-label">Lat:</span>
+                <span class="coordinate-value" id="latValue">0.0000°</span>
+            </div>
+            <div class="coordinate-item">
+                <span class="coordinate-label">Lng:</span>
+                <span class="coordinate-value" id="lngValue">0.0000°</span>
+            </div>
+            <div class="coordinate-item">
+                <span class="coordinate-system">WGS84</span>
+            </div>
+        </div>
+        <div class="coordinate-actions">
+            <button class="copy-coordinates-btn" id="copyCoordinatesBtn">
+                <i class="fas fa-copy"></i> Copy
+            </button>
+        </div>
+    </div>
+
+    <!-- Status Indicator -->
+    <div class="status-indicator">
+        <i class="fas fa-circle-notch fa-spin"></i> Loading map...
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+
+    <script>
+        // ==================================================
+        // 1. CONFIGURATION CONSTANTS
+        // ==================================================
+        const CONFIG = {
+            defaultBasemap: 'satellite',
+            defaultZoom: 7,
+            minZoom: 3,
+            maxZoom: 20,
+            defaultCenter: [7.1, 171.4],
+            animationDuration: 1.2,
+            minLabelZoom: 15,
+            coordinates: {
+                decimalPlaces: 4,
+                format: 'WGS84',
+                copyFormat: '{lat}, {lng}'
+            },
+            colors: {
+                marine: '#0056b3',
+                lowland: '#0077cc',
+                shoreline: '#27ae60',
+                locationLabel: '#ff6b6b',
+                buildings: '#ff4444',
+                dataUnavailable: '#FFA726'
+            },
+            islandData: {
+                majuro: {
+                    center: [7.0897, 171.3803],
+                    zoom: 12,
+                    name: "Majuro Atoll",
+                    area: "9.7 km²",
+                    population: "27,797",
+                    elevation: "2.1 m",
+                    islands: "64",
+                    description: "Majuro Atoll is the capital and largest city of the Marshall Islands. It consists of narrow land masses with an average width of only 200 meters. Over 50% of the population lives within 100 meters of the shoreline.",
+                    areaData: {}
+                },
+                kwajalein: {
+                    center: [8.7167, 167.7333],
+                    zoom: 11,
+                    name: "Kwajalein Atoll",
+                    area: "16.4 km²",
+                    population: "13,500",
+                    elevation: "3.0 m",
+                    islands: "97",
+                    description: "Kwajalein Atoll is the largest coral atoll in the world by land area. It houses the Ronald Reagan Ballistic Missile Defense Test Site and has significant military infrastructure. The atoll is particularly vulnerable to sea level rise due to its low elevation.",
+                    areaData: {}
+                }
+            },
+            scenarioData: {
+                'ssp2-028': { year: '2050', depth: '0.28', name: 'SSP2-4.5 (0.28m)' },
+                'ssp2-074': { year: '2100', depth: '0.74', name: 'SSP2-4.5 (0.74m)' },
+                'ssp2-122': { year: '2150', depth: '1.22', name: 'SSP2-4.5 (1.22m)' },
+                'ssp2-146': { year: '2050', depth: '1.46', name: 'SSP2-4.5 (1.46m)' },
+                'ssp2-182': { year: '2050', depth: '1.82', name: 'SSP2-4.5 (1.82m)' },
+                'ssp2-192': { year: '2100', depth: '1.92', name: 'SSP2-4.5 (1.92m)' },
+                'ssp2-228': { year: '2100', depth: '2.28', name: 'SSP2-4.5 (2.28m)' },
+                'ssp2-240': { year: '2150', depth: '2.40', name: 'SSP2-4.5 (2.40m)' },
+                'ssp2-276': { year: '2150', depth: '2.76', name: 'SSP2-4.5 (2.76m)' },
+                'ssp5-031': { year: '2050', depth: '0.31', name: 'SSP5-8.5 (0.31m)' },
+                'ssp5-097': { year: '2100', depth: '0.97', name: 'SSP5-8.5 (0.97m)' },
+                'ssp5-149': { year: '2050', depth: '1.49', name: 'SSP5-8.5 (1.49m)' },
+                'ssp5-166': { year: '2150', depth: '1.66', name: 'SSP5-8.5 (1.66m)' },
+                'ssp5-215': { year: '2100', depth: '2.15', name: 'SSP5-8.5 (2.15m)' },
+                'ssp5-284': { year: '2150', depth: '2.84', name: 'SSP5-8.5 (2.84m)' },
+                'springtide-118': { year: '0000', depth: '1.18', name: 'Spring Tide (1.18m)' },
+                'springtide-154': { year: '0000', depth: '1.54', name: 'Spring Tide (1.54m)' }
+            }
+        };
+
+        // ==================================================
+        // 2. UTILITY FUNCTIONS
+        // ==================================================
+        class Utils {
+            static updateStatus(message, type = 'info') {
+                const statusEl = document.querySelector('.status-indicator');
+                if (!statusEl) return;
+
+                const icons = {
+                    error: 'fa-exclamation-circle',
+                    warning: 'fa-exclamation-triangle',
+                    success: 'fa-check-circle',
+                    info: 'fa-circle-notch'
+                };
+
+                statusEl.innerHTML = `<i class="fas ${icons[type]} ${type !== 'error' && type !== 'success' ? 'fa-spin' : ''}"></i> ${message}`;
+
+                const backgrounds = {
+                    error: 'rgba(220, 53, 69, 0.9)',
+                    warning: 'rgba(255, 193, 7, 0.9)',
+                    success: 'rgba(40, 167, 69, 0.9)',
+                    info: 'rgba(0, 0, 0, 0.85)'
+                };
+
+                statusEl.style.background = backgrounds[type];
+
+                if (type === 'success') {
+                    setTimeout(() => {
+                        statusEl.style.opacity = '0';
+                        setTimeout(() => statusEl.style.display = 'none', 300);
+                    }, 2000);
+                }
+            }
+
+            static showNotification(message, type = 'info', duration = 2000) {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    z-index: 2000;
+                    animation: slideIn 0.3s ease-out;
+                    font-size: 12px;
+                    font-weight: 500;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(255,255,255,0.2);
+                `;
+
+                notification.innerHTML = `
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                    ${message}
+                `;
+
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.3s ease-out';
+                    setTimeout(() => notification.remove(), 300);
+                }, duration);
+            }
+
+            static updateIslandInfo(island) {
+                const data = CONFIG.islandData[island];
+                if (!data) return;
+
+                document.querySelector('.sidebar-title').textContent = data.name;
+                document.querySelector('#totalArea').textContent = data.area;
+                document.querySelector('#population').textContent = data.population;
+                document.querySelector('#elevation').textContent = data.elevation;
+                document.querySelector('#islandCount').textContent = data.islands;
+                document.querySelector('#islandInfoContent .info-description').textContent = data.description;
+            }
+
+            static calculateAreasFromData(data, scenarioKey, islandName) {
+                let totalArea = 0;
+                let marineArea = 0;
+                let lowlandArea = 0;
+
+                if (data && data.features && Array.isArray(data.features)) {
+                    data.features.forEach(feature => {
+                        const props = feature.properties || {};
+
+                        let area = 0;
+                        if (props.area_SQKM !== undefined && props.area_SQKM !== null) {
+                            area = parseFloat(props.area_SQKM) || 0;
+                        } else if (props.area_sqkm !== undefined && props.area_sqkm !== null) {
+                            area = parseFloat(props.area_sqkm) || 0;
+                        } else if (props.area !== undefined && props.area !== null) {
+                            area = parseFloat(props.area) || 0;
+                        } else if (props.AREA_SQKM !== undefined && props.AREA_SQKM !== null) {
+                            area = parseFloat(props.AREA_SQKM) || 0;
+                        }
+
+                        let type = '';
+                        if (props.ind_Type !== undefined && props.ind_Type !== null) {
+                            type = String(props.ind_Type).toLowerCase().trim();
+                        } else if (props.ind_type !== undefined && props.ind_type !== null) {
+                            type = String(props.ind_type).toLowerCase().trim();
+                        } else if (props.IND_TYPE !== undefined && props.IND_TYPE !== null) {
+                            type = String(props.IND_TYPE).toLowerCase().trim();
+                        } else if (props.type !== undefined && props.type !== null) {
+                            type = String(props.type).toLowerCase().trim();
+                        } else if (props.Type !== undefined && props.Type !== null) {
+                            type = String(props.Type).toLowerCase().trim();
+                        } else if (props.TYPE !== undefined && props.TYPE !== null) {
+                            type = String(props.TYPE).toLowerCase().trim();
+                        }
+
+                        totalArea += area;
+
+                        if (type.includes('marine')) {
+                            marineArea += area;
+                        } else if (type.includes('low') || type.includes('land')) {
+                            lowlandArea += area;
+                        }
+                    });
+
+                    if (CONFIG.islandData[islandName]) {
+                        CONFIG.islandData[islandName].areaData[scenarioKey] = {
+                            totalArea: totalArea,
+                            marineArea: marineArea,
+                            lowlandArea: lowlandArea
+                        };
+                    }
+
+                    return { totalArea, marineArea, lowlandArea };
+                }
+
+                return { totalArea: 0, marineArea: 0, lowlandArea: 0 };
+            }
+
+            static updateInundationStatus(islandData, scenarioKey = 'ssp2-028') {
+                const scenario = CONFIG.scenarioData[scenarioKey];
+                if (!scenario) return;
+
+                document.querySelector('#currentScenario').textContent = scenario.name;
+
+                if (islandData.areaData && islandData.areaData[scenarioKey]) {
+                    const areaData = islandData.areaData[scenarioKey];
+                    document.querySelector('#inundatedArea').textContent = `${areaData.totalArea.toFixed(2)} km²`;
+                    document.querySelector('#marineArea').textContent = `${areaData.marineArea.toFixed(2)} km²`;
+                    document.querySelector('#lowlandArea').textContent = `${areaData.lowlandArea.toFixed(2)} km²`;
+                } else {
+                    document.querySelector('#inundatedArea').textContent = "Loading...";
+                    document.querySelector('#marineArea').textContent = "Loading...";
+                    document.querySelector('#lowlandArea').textContent = "Loading...";
+                }
+            }
+
+            static updateCoordinates(lat, lng) {
+                const latEl = document.getElementById('latValue');
+                const lngEl = document.getElementById('lngValue');
+
+                if (latEl && lngEl) {
+                    latEl.textContent = `${lat.toFixed(CONFIG.coordinates.decimalPlaces)}°`;
+                    lngEl.textContent = `${lng.toFixed(CONFIG.coordinates.decimalPlaces)}°`;
+                }
+            }
+
+            static copyCoordinatesToClipboard(lat, lng) {
+                const text = CONFIG.coordinates.copyFormat
+                    .replace('{lat}', lat.toFixed(CONFIG.coordinates.decimalPlaces))
+                    .replace('{lng}', lng.toFixed(CONFIG.coordinates.decimalPlaces));
+
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        const btn = document.getElementById('copyCoordinatesBtn');
+                        const originalHTML = btn.innerHTML;
+
+                        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                        btn.classList.add('copied');
+
+                        Utils.showNotification('Coordinates copied', 'success', 1500);
+
+                        setTimeout(() => {
+                            btn.innerHTML = originalHTML;
+                            btn.classList.remove('copied');
+                        }, 1500);
+                    })
+                    .catch(err => {
+                        console.error('Failed to copy coordinates:', err);
+                        Utils.showNotification('Failed to copy coordinates', 'error');
+                    });
+            }
+        }
+
+        // ==================================================
+        // 3. MAP INITIALIZATION
+        // ==================================================
+        let map;
+        let currentIsland = 'majuro';
+        let activeLayers = new Set(['shoreline', 'buildings', 'locations', 'data-unavailable']);
+        let activeScenario = 'ssp2-028';
+        let locationMarkers = [];
+        let locationsLayer = null;
+        let currentCoordinates = { lat: 0, lng: 0 };
+
+        try {
+            map = L.map('map', {
+                center: CONFIG.defaultCenter,
+                zoom: CONFIG.defaultZoom,
+                minZoom: CONFIG.minZoom,
+                maxZoom: CONFIG.maxZoom,
+                renderer: L.canvas(),
+                zoomControl: true,
+                attributionControl: false,
+                preferCanvas: true,
+                fadeAnimation: true,
+                markerZoomAnimation: true
+            });
+
+            Utils.updateStatus('Initializing map...');
+        } catch (error) {
+            console.error('Failed to initialize map:', error);
+            document.body.innerHTML = `
+                <div style="padding: 40px; text-align: center; font-family: sans-serif; background: #f8f9fa; height: 100vh;">
+                    <div style="max-width: 500px; margin: 100px auto; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+                        <div style="color: #ef4444; font-size: 48px; margin-bottom: 20px;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <h2 style="color: #333; margin-bottom: 16px;">Failed to load map</h2>
+                        <p style="color: #666; margin-bottom: 30px;">There was an error initializing the map. Please try refreshing the page.</p>
+                        <button onclick="window.location.reload()" style="padding: 12px 32px; background: linear-gradient(135deg, #1f4fd8, #163bb0); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: all 0.2s ease;">
+                            <i class="fas fa-redo"></i> Reload Application
+                        </button>
+                        <p style="color: #999; font-size: 12px; margin-top: 20px;">Error: ${error.message}</p>
+                    </div>
+                </div>
+            `;
+            throw error;
+        }
+
+        // ==================================================
+        // 4. COORDINATE TRACKING
+        // ==================================================
+        function initializeCoordinateTracking() {
+            // Initial coordinates
+            const center = map.getCenter();
+            currentCoordinates = { lat: center.lat, lng: center.lng };
+            Utils.updateCoordinates(currentCoordinates.lat, currentCoordinates.lng);
+
+            // Update on mouse move
+            map.on('mousemove', function (e) {
+                currentCoordinates = { lat: e.latlng.lat, lng: e.latlng.lng };
+                Utils.updateCoordinates(currentCoordinates.lat, currentCoordinates.lng);
+            });
+
+            // Update on click
+            map.on('click', function (e) {
+                currentCoordinates = { lat: e.latlng.lat, lng: e.latlng.lng };
+                Utils.updateCoordinates(currentCoordinates.lat, currentCoordinates.lng);
+                Utils.showNotification(`Clicked: ${currentCoordinates.lat.toFixed(4)}°, ${currentCoordinates.lng.toFixed(4)}°`, 'info', 1000);
+            });
+
+            // Update on drag
+            map.on('moveend', function () {
+                const center = map.getCenter();
+                currentCoordinates = { lat: center.lat, lng: center.lng };
+                Utils.updateCoordinates(currentCoordinates.lat, currentCoordinates.lng);
+            });
+
+            // Copy button event listener
+            document.getElementById('copyCoordinatesBtn').addEventListener('click', function () {
+                Utils.copyCoordinatesToClipboard(currentCoordinates.lat, currentCoordinates.lng);
+            });
+
+            // Click-to-copy functionality for coordinate values
+            document.getElementById('latValue').addEventListener('click', function () {
+                Utils.copyCoordinatesToClipboard(currentCoordinates.lat, currentCoordinates.lng);
+            });
+
+            document.getElementById('lngValue').addEventListener('click', function () {
+                Utils.copyCoordinatesToClipboard(currentCoordinates.lat, currentCoordinates.lng);
+            });
+        }
+
+        // ==================================================
+        // 5. BASEMAP LAYERS
+        // ==================================================
+        const googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+        });
+
+        const osmLight = L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+                minZoom: CONFIG.minZoom
+            }
+        );
+
+        googleSatellite.addTo(map);
+
+        L.control.layers({
+            "Satellite": googleSatellite,
+            "Street Map": osmLight
+        }, null, {
+            collapsed: true,
+            position: 'topright'
+        }).addTo(map);
+
+        L.control.attribution({
+            position: 'bottomright',
+            prefix: 'Leaflet | Data: Local Sources'
+        }).addTo(map);
+
+        L.control.scale({
+            imperial: false,
+            metric: true,
+            position: 'bottomleft'
+        }).addTo(map);
+
+        // ==================================================
+        // 6. LOCATIONS LAYER
+        // ==================================================
+        function createLocationIcon(feature, zoomLevel) {
+            const props = feature.properties || {};
+            const zoomClass = `zoom-level-${Math.min(zoomLevel, 20)}`;
+            const shouldShowLabels = zoomLevel >= CONFIG.minLabelZoom;
+
+            return L.divIcon({
+                className: `location-marker ${zoomClass} ${shouldShowLabels ? 'show-labels' : ''}`,
+                html: `
+                    <div class="location-label">
+                        ${props.name || 'Location'}
+                    </div>
+                    <div class="location-circle"></div>
+                `,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+        }
+
+        function createLocationPopup(feature) {
+            const props = feature.properties || {};
+            const coordinates = feature.geometry.coordinates;
+
+            const infoItems = [];
+            if (props.population) infoItems.push({ label: 'Population', value: props.population, icon: 'fa-users' });
+            if (props.elevation) infoItems.push({ label: 'Elevation', value: `${props.elevation} m`, icon: 'fa-mountain' });
+            if (props.area) infoItems.push({ label: 'Area', value: props.area, icon: 'fa-expand' });
+            if (props.category) infoItems.push({ label: 'Category', value: props.category, icon: 'fa-tag' });
+
+            return `
+                <div class="popup-header">
+                    <div class="popup-title">${props.name || 'Unknown Location'}</div>
+                    <div class="popup-subtitle">${props.type || 'Location'}</div>
+                </div>
+                <div class="popup-content">
+                    ${props.description ? `
+                        <div class="popup-section">
+                            <div class="popup-description">${props.description}</div>
+                        </div>
+                    ` : ''}
+                    
+                    ${infoItems.length > 0 ? `
+                        <div class="popup-section">
+                            <div class="popup-section-title">
+                                <i class="fas fa-info-circle"></i> Information
+                            </div>
+                            <div class="popup-info-grid">
+                                ${infoItems.map(item => `
+                                    <div class="popup-info-item">
+                                        <div class="popup-info-label">
+                                            <i class="fas ${item.icon}"></i> ${item.label}
+                                        </div>
+                                        <div class="popup-info-value">${item.value}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="popup-section">
+                        <div class="popup-section-title">
+                            <i class="fas fa-map-marker-alt"></i> Coordinates
+                        </div>
+                        <div style="font-size: 12px; color: #666; font-family: monospace;">
+                            Lat: ${coordinates[1].toFixed(4)}°, Lon: ${coordinates[0].toFixed(4)}°
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateLocationMarkersVisibility(zoomLevel) {
+            locationMarkers.forEach(marker => {
+                const element = marker.getElement();
+                if (element) {
+                    element.className = element.className.replace(/zoom-level-\d+/g, `zoom-level-${Math.min(zoomLevel, 20)}`);
+                    if (zoomLevel >= CONFIG.minLabelZoom) {
+                        element.classList.add('show-labels');
+                    } else {
+                        element.classList.remove('show-labels');
+                    }
+                }
+            });
+        }
+
+        function loadLocations() {
+            fetch('data/location.geojson')
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    createLocationsFromData(data);
+                    Utils.showNotification('Location data loaded', 'success');
+                })
+                .catch(error => {
+                    console.warn('Could not load location data, using fallback:', error);
+                    createFallbackLocations();
+                    Utils.showNotification('Using sample location data', 'warning');
+                });
+        }
+
+        function createLocationsFromData(data) {
+            const currentZoom = map.getZoom();
+
+            locationsLayer = L.geoJSON(data, {
+                pointToLayer: function (feature, latlng) {
+                    const marker = L.marker(latlng, {
+                        icon: createLocationIcon(feature, currentZoom),
+                        riseOnHover: true,
+                        zIndexOffset: 10000
+                    });
+
+                    const popupContent = createLocationPopup(feature);
+                    marker.bindPopup(popupContent, {
+                        className: 'location-popup',
+                        maxWidth: 350,
+                        minWidth: 300
+                    });
+
+                    locationMarkers.push(marker);
+                    return marker;
+                },
+                filter: function (feature) {
+                    return feature.geometry.type === 'Point';
+                }
+            });
+
+            const locationsOption = document.querySelector('.scenario-option[data-scenario="locations"]');
+            const shouldShowLocations = locationsOption ? locationsOption.classList.contains('active') : true;
+
+            if (shouldShowLocations) {
+                locationsLayer.addTo(map);
+            }
+
+            updateLocationMarkersVisibility(currentZoom);
+        }
+
+        function createFallbackLocations() {
+            const fallbackData = {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "name": "Rita",
+                            "type": "Urban Area",
+                            "category": "Residential",
+                            "population": "12,000",
+                            "elevation": "1.8"
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [171.383, 7.117]
+                        }
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "name": "Majuro Hospital",
+                            "type": "Medical Facility",
+                            "category": "Critical Infrastructure",
+                            "elevation": "2.1"
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [171.380, 7.115]
+                        }
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "name": "College of Marshall Islands",
+                            "type": "Education Facility",
+                            "category": "Education",
+                            "description": "Higher education institution"
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [171.378, 7.113]
+                        }
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "name": "Majuro Port",
+                            "type": "Port Facility",
+                            "category": "Transportation",
+                            "description": "Main commercial port"
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [171.375, 7.110]
+                        }
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "name": "University of South Pacific",
+                            "type": "Education Facility",
+                            "category": "Education",
+                            "description": "Regional university campus"
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [171.372, 7.108]
+                        }
+                    }
+                ]
+            };
+
+            createLocationsFromData(fallbackData);
+        }
+
+        map.on('zoomend', function () {
+            updateLocationMarkersVisibility(map.getZoom());
+        });
+
+        // ==================================================
+        // 7. STYLING FUNCTIONS
+        // ==================================================
+        const shorelineStyle = {
+            color: '#27ae60',
+            weight: 5,
+            opacity: 0.9,
+            fill: false,
+            lineCap: 'round',
+            lineJoin: 'round'
+        };
+
+        const buildingsStyle = {
+            color: '#ff4444',
+            weight: 2,
+            opacity: 0.9,
+            fillColor: '#ff4444',
+            fillOpacity: 0.4,
+            dashArray: null
+        };
+
+        const dataUnavailableStyle = {
+            color: '#FFA726',
+            weight: 2,
+            opacity: 0.8,
+            fillColor: '#FFA726',
+            fillOpacity: 0.2,
+            dashArray: '10, 10'
+        };
+
+        function getFeatureStyle(feature) {
+            const properties = feature.properties || {};
+            let type = '';
+
+            if (properties.ind_Type) {
+                type = properties.ind_Type.toLowerCase();
+            } else if (properties.ind_type) {
+                type = properties.ind_type.toLowerCase();
+            } else if (properties.IND_TYPE) {
+                type = properties.IND_TYPE.toLowerCase();
+            } else if (properties.type) {
+                type = properties.type.toLowerCase();
+            }
+
+            if (type.includes('marine')) {
+                return {
+                    color: '#003366',
+                    fillColor: '#0056b3',
+                    weight: 1,
+                    fillOpacity: 0.8,
+                    opacity: 0.9
+                };
+            }
+
+            if (type.includes('low') || type.includes('land')) {
+                return {
+                    color: '#0066cc',
+                    fillColor: '#0077cc',
+                    weight: 1,
+                    fillOpacity: 0.7,
+                    opacity: 0.8
+                };
+            }
+
+            return {
+                color: '#666',
+                fillColor: '#999',
+                weight: 1,
+                fillOpacity: 0.3,
+                opacity: 0.6
+            };
+        }
+
+        // ==================================================
+        // 8. LAZY LAYER LOADING
+        // ==================================================
+        function createLazyLayer(url, layerName, styleFunction = null, islandName = null, scenarioKey = null, zIndex = 100) {
+            const geojsonLayer = L.geoJSON(null, {
+                style: styleFunction || getFeatureStyle,
+                renderer: L.canvas(),
+                interactive: true,
+                onEachFeature: function (feature, layer) {
+                    const props = feature.properties || {};
+                    let tooltipContent = `<div style="font-weight: 600; margin-bottom: 4px;">${layerName || 'Feature'}</div>`;
+
+                    let displayType = props.ind_Type || props.ind_type || props.IND_TYPE ||
+                        props.type || props.Type || props.TYPE;
+                    if (displayType) {
+                        tooltipContent += `<div style="color: #666; font-size: 11px;">Type: ${displayType}</div>`;
+                    }
+
+                    let area = null;
+                    if (props.area_SQKM !== undefined) area = props.area_SQKM;
+                    else if (props.area_sqkm !== undefined) area = props.area_sqkm;
+                    else if (props.area !== undefined) area = props.area;
+                    else if (props.AREA_SQKM !== undefined) area = props.AREA_SQKM;
+
+                    if (area !== null) {
+                        tooltipContent += `<div style="color: #666; font-size: 11px;">Area: ${parseFloat(area).toFixed(2)} km²</div>`;
+                    }
+
+                    if (props.name) tooltipContent += `<div style="color: #666; font-size: 11px;">Name: ${props.name}</div>`;
+                    if (props.description) tooltipContent += `<div style="color: #666; font-size: 11px;">${props.description}</div>`;
+
+                    layer.bindTooltip(tooltipContent, {
+                        sticky: true,
+                        direction: 'top',
+                        className: 'custom-tooltip',
+                        opacity: 0.95
+                    });
+                }
+            });
+
+            geojsonLayer.on('add', function () {
+                if (!geojsonLayer._loaded && !geojsonLayer._loading) {
+                    geojsonLayer._loading = true;
+
+                    const loadingId = 'loading-' + Date.now();
+                    const loadingDiv = document.createElement('div');
+                    loadingDiv.className = 'loading-indicator';
+                    loadingDiv.id = loadingId;
+                    loadingDiv.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Loading ${layerName || 'data'}...`;
+                    document.getElementById('map').appendChild(loadingDiv);
+
+                    fetch(url)
+                        .then(response => {
+                            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                            return response.json();
+                        })
+                        .then(data => {
+                            geojsonLayer.addData(data);
+                            geojsonLayer._loaded = true;
+                            geojsonLayer._loading = false;
+
+                            if (scenarioKey && islandName) {
+                                Utils.calculateAreasFromData(data, scenarioKey, islandName);
+
+                                if (currentIsland === islandName && activeScenario === scenarioKey) {
+                                    const islandData = CONFIG.islandData[currentIsland];
+                                    Utils.updateInundationStatus(islandData, scenarioKey);
+                                }
+                            }
+
+                            Utils.showNotification(`${layerName} loaded`, 'success');
+                            document.getElementById(loadingId)?.remove();
+                        })
+                        .catch(error => {
+                            console.error(`Error loading ${layerName}:`, error);
+                            geojsonLayer._loaded = false;
+                            geojsonLayer._loading = false;
+
+                            Utils.showNotification(`Failed to load ${layerName}`, 'error');
+                            const loadingEl = document.getElementById(loadingId);
+                            if (loadingEl) {
+                                loadingEl.innerHTML = `<i class="fas fa-exclamation-circle"></i> Failed to load`;
+                                loadingEl.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                                setTimeout(() => loadingEl.remove(), 3000);
+                            }
+                        });
+                }
+            });
+
+            return geojsonLayer;
+        }
+
+        // ==================================================
+        // 9. ISLAND LAYERS
+        // ==================================================
+        const majuroShoreline = createLazyLayer('data/Majuro_Shoreline.geojson', 'Majuro Shoreline', () => shorelineStyle, null, null, 200);
+        const kwajaleinShoreline = createLazyLayer('data/Kwajalein_Shoreline.geojson', 'Kwajalein Shoreline', () => shorelineStyle, null, null, 200);
+        const buildingsLayer = createLazyLayer('data/buildings.geojson', 'Buildings', () => buildingsStyle, null, null, 300);
+        const dataUnavailableLayer = createLazyLayer('data/Data_Unavailable.geojson', 'Data Unavailable Areas', () => dataUnavailableStyle, null, null, 100);
+
+        const majuroLayers = {
+            shoreline: majuroShoreline,
+            buildings: buildingsLayer,
+            "data-unavailable": dataUnavailableLayer,
+            "ssp2-028": createLazyLayer('data/Majuro_SSP2_0P28.geojson', 'Majuro SSP2-4.5 0.28m', null, 'majuro', 'ssp2-028', 400),
+            "ssp2-074": createLazyLayer('data/Majuro_SSP2_0P74.geojson', 'Majuro SSP2-4.5 0.74m', null, 'majuro', 'ssp2-074', 400),
+            "ssp2-122": createLazyLayer('data/Majuro_SSP2_1P22.geojson', 'Majuro SSP2-4.5 1.22m', null, 'majuro', 'ssp2-122', 400),
+            "ssp2-146": createLazyLayer('data/Majuro_SSP2_1P46.geojson', 'Majuro SSP2-4.5 1.46m', null, 'majuro', 'ssp2-146', 400),
+            "ssp2-182": createLazyLayer('data/Majuro_SSP2_1P82.geojson', 'Majuro SSP2-4.5 1.82m', null, 'majuro', 'ssp2-182', 400),
+            "ssp2-192": createLazyLayer('data/Majuro_SSP2_1P92.geojson', 'Majuro SSP2-4.5 1.92m', null, 'majuro', 'ssp2-192', 400),
+            "ssp2-228": createLazyLayer('data/Majuro_SSP2_2P28.geojson', 'Majuro SSP2-4.5 2.28m', null, 'majuro', 'ssp2-228', 400),
+            "ssp2-240": createLazyLayer('data/Majuro_SSP2_2P4.geojson', 'Majuro SSP2-4.5 2.40m', null, 'majuro', 'ssp2-240', 400),
+            "ssp2-276": createLazyLayer('data/Majuro_SSP2_2P76.geojson', 'Majuro SSP2-4.5 2.76m', null, 'majuro', 'ssp2-276', 400),
+            "ssp5-031": createLazyLayer('data/Majuro_SSP5_0P31.geojson', 'Majuro SSP5-8.5 0.31m', null, 'majuro', 'ssp5-031', 400),
+            "ssp5-097": createLazyLayer('data/Majuro_SSP5_0P97.geojson', 'Majuro SSP5-8.5 0.97m', null, 'majuro', 'ssp5-097', 400),
+            "ssp5-118": createLazyLayer('data/Majuro_SSP5_1P18.geojson', 'Majuro SSP5-8.5 1.18m', null, 'majuro', 'ssp5-118', 400),
+            "ssp5-149": createLazyLayer('data/Majuro_SSP5_1P49.geojson', 'Majuro SSP5-8.5 1.49m', null, 'majuro', 'ssp5-149', 400),
+            "ssp5-154": createLazyLayer('data/Majuro_SSP5_1P54.geojson', 'Majuro SSP5-8.5 1.54m', null, 'majuro', 'ssp5-154', 400),
+            "ssp5-166": createLazyLayer('data/Majuro_SSP5_1P66.geojson', 'Majuro SSP5-8.5 1.66m', null, 'majuro', 'ssp5-166', 400),
+            "ssp5-215": createLazyLayer('data/Majuro_SSP5_2P15.geojson', 'Majuro SSP5-8.5 2.15m', null, 'majuro', 'ssp5-215', 400),
+            "ssp5-284": createLazyLayer('data/Majuro_SSP5_2P84.geojson', 'Majuro SSP5-8.5 2.84m', null, 'majuro', 'ssp5-284', 400),
+            "springtide-118": createLazyLayer('data/Majuro_SSP5_1P18.geojson', 'Majuro Spring Tide 1.18m', null, 'majuro', 'springtide-118', 400),
+            "springtide-154": createLazyLayer('data/Majuro_SSP5_1P54.geojson', 'Majuro Spring Tide 1.54m', null, 'majuro', 'springtide-154', 400)
+        };
+
+        const kwajaleinLayers = {
+            shoreline: kwajaleinShoreline,
+            buildings: buildingsLayer,
+            "data-unavailable": dataUnavailableLayer,
+            "ssp2-028": createLazyLayer('data/Kwajalein_SSP2_0P28.geojson', 'Kwajalein SSP2-4.5 0.28m', null, 'kwajalein', 'ssp2-028', 400),
+            "ssp2-074": createLazyLayer('data/Kwajalein_SSP2_0P74.geojson', 'Kwajalein SSP2-4.5 0.74m', null, 'kwajalein', 'ssp2-074', 400),
+            "ssp2-122": createLazyLayer('data/Kwajalein_SSP2_1P22.geojson', 'Kwajalein SSP2-4.5 1.22m', null, 'kwajalein', 'ssp2-122', 400),
+            "ssp2-146": createLazyLayer('data/Kwajalein_SSP2_1P46.geojson', 'Kwajalein SSP2-4.5 1.46m', null, 'kwajalein', 'ssp2-146', 400),
+            "ssp2-182": createLazyLayer('data/Kwajalein_SSP2_1P82.geojson', 'Kwajalein SSP2-4.5 1.82m', null, 'kwajalein', 'ssp2-182', 400),
+            "ssp2-192": createLazyLayer('data/Kwajalein_SSP2_1P92.geojson', 'Kwajalein SSP2-4.5 1.92m', null, 'kwajalein', 'ssp2-192', 400),
+            "ssp2-228": createLazyLayer('data/Kwajalein_SSP2_2P28.geojson', 'Kwajalein SSP2-4.5 2.28m', null, 'kwajalein', 'ssp2-228', 400),
+            "ssp2-240": createLazyLayer('data/Kwajalein_SSP2_2P4.geojson', 'Kwajalein SSP2-4.5 2.40m', null, 'kwajalein', 'ssp2-240', 400),
+            "ssp2-276": createLazyLayer('data/Kwajalein_SSP2_2P76.geojson', 'Kwajalein SSP2-4.5 2.76m', null, 'kwajalein', 'ssp2-276', 400),
+            "ssp5-031": createLazyLayer('data/Kwajalein_SSP5_0P31.geojson', 'Kwajalein SSP5-8.5 0.31m', null, 'kwajalein', 'ssp5-031', 400),
+            "ssp5-097": createLazyLayer('data/Kwajalein_SSP5_0P97.geojson', 'Kwajalein SSP5-8.5 0.97m', null, 'kwajalein', 'ssp5-097', 400),
+            "ssp5-118": createLazyLayer('data/Kwajalein_SSP5_1P18.geojson', 'Kwajalein SSP5-8.5 1.18m', null, 'kwajalein', 'ssp5-118', 400),
+            "ssp5-149": createLazyLayer('data/Kwajalein_SSP5_1P49.geojson', 'Kwajalein SSP5-8.5 1.49m', null, 'kwajalein', 'ssp5-149', 400),
+            "ssp5-154": createLazyLayer('data/Kwajalein_SSP5_1P54.geojson', 'Kwajalein SSP5-8.5 1.54m', null, 'kwajalein', 'ssp5-154', 400),
+            "ssp5-166": createLazyLayer('data/Kwajalein_SSP5_1P66.geojson', 'Kwajalein SSP5-8.5 1.66m', null, 'kwajalein', 'ssp5-166', 400),
+            "ssp5-215": createLazyLayer('data/Kwajalein_SSP5_2P15.geojson', 'Kwajalein SSP5-8.5 2.15m', null, 'kwajalein', 'ssp5-215', 400),
+            "ssp5-284": createLazyLayer('data/Kwajalein_SSP5_2P84.geojson', 'Kwajalein SSP5-8.5 2.84m', null, 'kwajalein', 'ssp5-284', 400),
+            "springtide-118": createLazyLayer('data/Kwajalein_SSP5_1P18.geojson', 'Kwajalein Spring Tide 1.18m', null, 'kwajalein', 'springtide-118', 400),
+            "springtide-154": createLazyLayer('data/Kwajalein_SSP5_1P54.geojson', 'Kwajalein Spring Tide 1.54m', null, 'kwajalein', 'springtide-154', 400)
+        };
+
+        // ==================================================
+        // 10. LAYER MANAGEMENT
+        // ==================================================
+        function updateActiveLayers() {
+            Object.values(majuroLayers).forEach(layer => map.removeLayer(layer));
+            Object.values(kwajaleinLayers).forEach(layer => map.removeLayer(layer));
+
+            if (locationsLayer && map.hasLayer(locationsLayer)) {
+                map.removeLayer(locationsLayer);
+            }
+
+            const currentLayers = currentIsland === 'majuro' ? majuroLayers : kwajaleinLayers;
+            const shouldShowLocations = activeLayers.has('locations');
+
+            const baseLayers = ['data-unavailable', 'shoreline', 'buildings'];
+            baseLayers.forEach(layerKey => {
+                if (activeLayers.has(layerKey) && currentLayers[layerKey]) {
+                    map.addLayer(currentLayers[layerKey]);
+                }
+            });
+
+            if (activeScenario && currentLayers[activeScenario]) {
+                map.addLayer(currentLayers[activeScenario]);
+                const islandData = CONFIG.islandData[currentIsland];
+                Utils.updateInundationStatus(islandData, activeScenario);
+            }
+
+            if (shouldShowLocations && locationsLayer) {
+                map.addLayer(locationsLayer);
+                updateLocationMarkersVisibility(map.getZoom());
+            }
+        }
+
+        // ==================================================
+        // 11. ISLAND SWITCHING
+        // ==================================================
+        function switchIsland(islandName) {
+            document.querySelectorAll('.island-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.island === islandName);
+            });
+
+            currentIsland = islandName;
+            Utils.updateIslandInfo(islandName);
+
+            const islandData = CONFIG.islandData[islandName];
+            map.flyTo(islandData.center, islandData.zoom, {
+                duration: CONFIG.animationDuration,
+                easeLinearity: 0.25
+            });
+
+            updateActiveLayers();
+            Utils.showNotification(`Viewing ${islandData.name}`, 'success');
+        }
+
+        // ==================================================
+        // 12. SCENARIO SELECTION
+        // ==================================================
+        function toggleScenario(scenarioId) {
+            const option = document.querySelector(`.scenario-option[data-scenario="${scenarioId}"]`);
+            const isBaseLayer = option.closest('.scenario-group:last-child');
+
+            if (isBaseLayer) {
+                option.classList.toggle('active');
+
+                if (option.classList.contains('active')) {
+                    activeLayers.add(scenarioId);
+                } else {
+                    activeLayers.delete(scenarioId);
+                }
+
+                if (scenarioId === 'locations') {
+                    if (option.classList.contains('active')) {
+                        if (locationsLayer && !map.hasLayer(locationsLayer)) {
+                            map.addLayer(locationsLayer);
+                            updateLocationMarkersVisibility(map.getZoom());
+                        }
+                    } else {
+                        if (locationsLayer && map.hasLayer(locationsLayer)) {
+                            map.removeLayer(locationsLayer);
+                        }
+                    }
+                }
+            } else {
+                document.querySelectorAll('.scenario-group:not(:last-child) .scenario-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+
+                option.classList.add('active');
+                activeScenario = scenarioId;
+            }
+
+            updateActiveLayers();
+        }
+
+        // ==================================================
+        // 13. LEGEND
+        // ==================================================
+        function createLegend() {
+            const legend = L.control({ position: 'bottomright' });
+
+            legend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'inundation-legend fade-in');
+                div.innerHTML = `
+                    <div class="legend-header">
+                        <h4>Inundation Exposure Map</h4>
+                        <button class="legend-toggle">▼</button>
+                    </div>
+                    <div class="legend-content">
+                        <div class="legend-section">
+                            <div class="legend-section-title">Inundation Areas</div>
+                            <div class="legend-item">
+                                <div class="legend-color polygon" style="background-color: #0056b3;"></div>
+                                <span class="legend-text">Marine Inundation</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color polygon" style="background-color: #0077cc;"></div>
+                                <span class="legend-text">Low-lying Land at Risk</span>
+                            </div>
+                        </div>
+                        
+                        <div class="legend-section">
+                            <div class="legend-section-title">Infrastructure</div>
+                            <div class="legend-item">
+                                <div class="legend-color polygon" style="background-color: #ff4444;"></div>
+                                <span class="legend-text">Buildings</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color line" style="background-color: #27ae60;"></div>
+                                <span class="legend-text">Shoreline</span>
+                            </div>
+                        </div>
+                        
+                        <div class="legend-section">
+                            <div class="legend-section-title">Other Features</div>
+                            <div class="legend-item">
+                                <div class="legend-color polygon" style="background-color: #FFA726; border-style: dashed; border-width: 2px; border-color: #FFA726; background: repeating-linear-gradient(45deg, #FFA726, #FFA726 4px, #FFF 4px, #FFF 8px);"></div>
+                                <span class="legend-text">Data Unavailable Areas</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color point" style="background: radial-gradient(circle, #ff6b6b, #ee5a52); border: 2px solid white; box-shadow: 0 0 0 1px #ff6b6b;"></div>
+                                <span class="legend-text">Locations</span>
+                            </div>
+                        </div>
+                        
+                        <div class="legend-note">
+                            <i class="fas fa-search-plus"></i> Location labels appear at zoom level ≥ ${CONFIG.minLabelZoom}
+                        </div>
+                        <div class="legend-note">
+                            <i class="fas fa-crosshairs"></i> Click anywhere to copy coordinates
+                        </div>
+                    </div>
+                `;
+
+                const toggleBtn = div.querySelector('.legend-toggle');
+                const content = div.querySelector('.legend-content');
+
+                toggleBtn.addEventListener('click', () => {
+                    if (content.classList.contains('collapsed')) {
+                        content.classList.remove('collapsed');
+                        toggleBtn.innerHTML = '▼';
+                    } else {
+                        content.classList.add('collapsed');
+                        toggleBtn.innerHTML = '▲';
+                    }
+                });
+
+                return div;
+            };
+
+            legend.addTo(map);
+        }
+
+        // ==================================================
+        // 14. INITIALIZATION
+        // ==================================================
+        document.addEventListener('DOMContentLoaded', function () {
+            // Event Listeners
+            document.querySelectorAll('.island-tab').forEach(tab => {
+                tab.addEventListener('click', () => switchIsland(tab.dataset.island));
+            });
+
+            document.querySelectorAll('.scenario-option').forEach(option => {
+                option.addEventListener('click', () => toggleScenario(option.dataset.scenario));
+            });
+
+            // Initialize Components
+            initializeCoordinateTracking();
+            loadLocations();
+            createLegend();
+            switchIsland('majuro');
+
+            // Final Setup
+            setTimeout(() => Utils.updateStatus('Application ready', 'success'), 1500);
+
+            // Add Animation Keyframes
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+                
+                .custom-tooltip {
+                    background: rgba(255, 255, 255, 0.95);
+                    border: 1px solid rgba(31, 79, 216, 0.2);
+                    border-radius: 8px;
+                    padding: 8px 12px;
+                    font-family: 'Inter', sans-serif;
+                    font-size: 12px;
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                    backdrop-filter: blur(8px);
+                }
+                
+                .custom-tooltip:before {
+                    border-top-color: rgba(31, 79, 216, 0.2);
+                }
+            `;
+            document.head.appendChild(style);
+        });
+
+        // ==================================================
+        // 15. TILE ERROR HANDLING
+        // ==================================================
+        googleSatellite.on('tileerror', function () {
+            Utils.showNotification('Satellite imagery may be slow to load', 'warning');
+        });
+
+        // ==================================================
+        // 16. INITIALIZATION LOG
+        // ==================================================
+        console.log('%c🌊 Sea Level Rise Inundation Viewer 🌊', 'font-size: 18px; font-weight: bold; color: #1f4fd8;');
+        console.log('%c✓ Application loaded successfully', 'color: #10b981; font-weight: bold;');
+        console.log('%c✓ Compact coordinate display enabled', 'color: #10b981;');
+        console.log('%c✓ Ready for professional delivery', 'color: #10b981;');
+    </script>
+</body>
+
+</html>
