@@ -42,54 +42,6 @@
             overflow: hidden;
         }
 
-        /* ========== COMPANY LOGO ========== */
-        .company-logo {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            padding: 10px 16px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            max-width: 220px;
-        }
-
-        .logo-image {
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .logo-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-
-        .logo-text {
-            flex: 1;
-        }
-
-        .logo-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: #333;
-            line-height: 1.2;
-        }
-
-        .logo-subtitle {
-            font-size: 10px;
-            color: #666;
-            font-weight: 500;
-        }
-
         /* ========== COORDINATE DISPLAY - COMPACT ========== */
         .coordinate-display {
             position: absolute;
@@ -97,34 +49,36 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 6px 12px;
             border-top: 1px solid rgba(0, 0, 0, 0.1);
             backdrop-filter: blur(10px);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 12px;
-            height: 40px;
+            font-size: 11px;
+            height: 36px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
         }
 
         .coordinate-info {
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 12px;
             flex: 1;
         }
 
         .coordinate-item {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 4px;
         }
 
         .coordinate-label {
             color: #666;
             font-weight: 500;
-            font-size: 11px;
+            font-size: 10px;
+            white-space: nowrap;
         }
 
         .coordinate-value {
@@ -136,6 +90,9 @@
             border-radius: 4px;
             background: rgba(0, 0, 0, 0.02);
             transition: background 0.2s ease;
+            font-size: 11px;
+            min-width: 70px;
+            text-align: center;
         }
 
         .coordinate-value:hover {
@@ -145,27 +102,27 @@
         .coordinate-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .copy-coordinates-btn {
             background: rgba(31, 79, 216, 0.1);
             border: 1px solid rgba(31, 79, 216, 0.2);
             color: #1f4fd8;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
             font-weight: 500;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 3px;
             transition: all 0.2s ease;
+            white-space: nowrap;
         }
 
         .copy-coordinates-btn:hover {
             background: rgba(31, 79, 216, 0.15);
-            transform: translateY(-1px);
         }
 
         .copy-coordinates-btn.copied {
@@ -176,27 +133,27 @@
 
         .coordinate-system {
             color: #888;
-            font-size: 10px;
+            font-size: 9px;
             font-style: italic;
+            white-space: nowrap;
         }
 
-        /* ========== COMPANY LOGO IN COORDINATE BAR ========== */
+        /* ========== ENLARGED COMPANY LOGO IN COORDINATE BAR ========== */
         .company-logo-small {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-right: 16px;
-            padding-right: 16px;
+            margin-right: 12px;
+            padding-right: 12px;
             border-right: 1px solid rgba(0, 0, 0, 0.1);
         }
 
         .logo-image-small {
-            width: 32px; /* Slightly larger for better visibility */
-            height: 32px;
+            width: 48px; /* Enlarged from 32px */
+            height: 32px; /* Maintain aspect ratio */
             display: flex;
             align-items: center;
             justify-content: center;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
         }
 
         .logo-image-small img {
@@ -212,25 +169,6 @@
 
         /* Remove text container entirely */
         .logo-text-small {
-            display: none; /* Hide the text container */
-        }
-
-        /* Update coordinate display to accommodate logo */
-        .coordinate-info {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex: 1;
-        }
-
-        .coordinate-item {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        /* Remove old company-logo styles */
-        .company-logo {
             display: none;
         }
 
@@ -242,6 +180,22 @@
 
             .coordinate-info {
                 gap: 8px;
+            }
+
+            .coordinate-display {
+                padding: 4px 8px;
+                font-size: 10px;
+                height: 32px;
+            }
+
+            .coordinate-value {
+                min-width: 60px;
+                font-size: 10px;
+            }
+
+            .copy-coordinates-btn {
+                padding: 2px 6px;
+                font-size: 9px;
             }
         }
 
@@ -337,6 +291,76 @@
             line-height: 1.6;
             color: #555;
             margin-top: 16px;
+        }
+
+        /* ========== SSP EXPLANATION SECTION ========== */
+        .ssp-explanation-section {
+            background: rgba(31, 79, 216, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(31, 79, 216, 0.15);
+        }
+
+        .ssp-explanation-section h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f4fd8;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ssp-explanation-section h4 i {
+            color: #1f4fd8;
+        }
+
+        .ssp-explanation-text {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #444;
+            margin-bottom: 12px;
+        }
+
+        .ssp-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .ssp-detail-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 6px;
+        }
+
+        .ssp-detail-icon {
+            color: #1f4fd8;
+            font-size: 14px;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .ssp-detail-content {
+            flex: 1;
+        }
+
+        .ssp-detail-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .ssp-detail-description {
+            font-size: 11px;
+            color: #666;
+            line-height: 1.4;
         }
 
         /* ========== INUNDATION STATUS ========== */
@@ -1016,11 +1040,6 @@
             .status-indicator {
                 bottom: 50px;
             }
-
-            .company-logo {
-                top: 340px;
-                right: 20px;
-            }
         }
 
         @media (max-width: 768px) {
@@ -1039,15 +1058,8 @@
                 max-height: 50vh;
             }
 
-            .company-logo {
-                top: 340px;
-                left: 10px;
-                right: 10px;
-                max-width: none;
-            }
-
             .coordinate-info {
-                gap: 10px;
+                gap: 8px;
                 flex-wrap: wrap;
             }
 
@@ -1098,16 +1110,17 @@
             }
 
             .coordinate-display {
-                padding: 6px 12px;
-                font-size: 11px;
-            }
-
-            .coordinate-label {
+                padding: 4px 8px;
                 font-size: 10px;
             }
 
+            .coordinate-label {
+                font-size: 9px;
+            }
+
             .coordinate-value {
-                font-size: 11px;
+                font-size: 10px;
+                min-width: 50px;
             }
 
             .location-popup .leaflet-popup-content {
@@ -1143,6 +1156,34 @@
                 <div class="sidebar-subtitle">Sea Level Rise Inundation Exposure</div>
             </div>
             <div class="island-info-content" id="islandInfoContent">
+                <!-- SSP Explanation Section -->
+                <div class="ssp-explanation-section">
+                    <h4><i class="fas fa-info-circle"></i> About SSP Scenarios</h4>
+                    <div class="ssp-explanation-text">
+                        SSP (Shared Socioeconomic Pathways) scenarios are a framework used by the IPCC AR6 to project future climate impacts, including sea level rise, based on different socioeconomic and greenhouse gas emission pathways.
+                    </div>
+                    <div class="ssp-details">
+                        <div class="ssp-detail-item">
+                            <div class="ssp-detail-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="ssp-detail-content">
+                                <div class="ssp-detail-title">SSP2-4.5 (Intermediate Emissions)</div>
+                                <div class="ssp-detail-description">Represents a middle-of-the-road development pathway with moderate socioeconomic challenges and some climate policies. Emissions follow a trajectory roughly in line with current global pledges.</div>
+                            </div>
+                        </div>
+                        <div class="ssp-detail-item">
+                            <div class="ssp-detail-icon">
+                                <i class="fas fa-industry"></i>
+                            </div>
+                            <div class="ssp-detail-content">
+                                <div class="ssp-detail-title">SSP5-8.5 (Very High Emissions)</div>
+                                <div class="ssp-detail-description">Represents a fossil-fueled development pathway with very high greenhouse gas emissions, driven by rapid economic growth, high energy demand, and minimal climate policies.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="island-info-section">
                     <h4><i class="fas fa-info-circle"></i> Overview</h4>
                     <div class="info-grid">
@@ -1238,47 +1279,47 @@
             <div class="scenario-group-title">SSP2-4.5</div>
             <div class="scenario-option active" data-scenario="ssp2-028">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">0.28 m Inundation</span>
+                <span class="scenario-label">0.28 m Sea level increments</span>
                 <span class="scenario-year">2050</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-074">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">0.74 m Inundation</span>
+                <span class="scenario-label">0.74 m Sea level increments</span>
                 <span class="scenario-year">2100</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-122">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.22 m Inundation</span>
+                <span class="scenario-label">1.22 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-146">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.46 m Inundation</span>
+                <span class="scenario-label">1.46 m Sea level increments</span>
                 <span class="scenario-year">2050</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-182">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.82 m Inundation</span>
+                <span class="scenario-label">1.82 m Sea level increments</span>
                 <span class="scenario-year">2050</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-192">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.92 m Inundation</span>
+                <span class="scenario-label">1.92 m Sea level increments</span>
                 <span class="scenario-year">2100</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-228">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">2.28 m Inundation</span>
+                <span class="scenario-label">2.28 m Sea level increments</span>
                 <span class="scenario-year">2100</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-240">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">2.40 m Inundation</span>
+                <span class="scenario-label">2.40 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
             <div class="scenario-option" data-scenario="ssp2-276">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">2.76 m Inundation</span>
+                <span class="scenario-label">2.76 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
         </div>
@@ -1287,32 +1328,32 @@
             <div class="scenario-group-title">SSP5-8.5</div>
             <div class="scenario-option" data-scenario="ssp5-031">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">0.31 m Inundation</span>
+                <span class="scenario-label">0.31 m Sea level increments</span>
                 <span class="scenario-year">2050</span>
             </div>
             <div class="scenario-option" data-scenario="ssp5-097">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">0.97 m Inundation</span>
+                <span class="scenario-label">0.97 m Sea level increments</span>
                 <span class="scenario-year">2100</span>
             </div>
             <div class="scenario-option" data-scenario="ssp5-149">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.49 m Inundation</span>
+                <span class="scenario-label">1.49 m Sea level increments</span>
                 <span class="scenario-year">2050</span>
             </div>
             <div class="scenario-option" data-scenario="ssp5-166">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.66 m Inundation</span>
+                <span class="scenario-label">1.66 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
             <div class="scenario-option" data-scenario="ssp5-215">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">2.15 m Inundation</span>
+                <span class="scenario-label">2.15 m Sea level increments</span>
                 <span class="scenario-year">2100</span>
             </div>
             <div class="scenario-option" data-scenario="ssp5-284">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">2.84 m Inundation</span>
+                <span class="scenario-label">2.84 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
         </div>
@@ -1321,12 +1362,12 @@
             <div class="scenario-group-title">Spring Tide</div>
             <div class="scenario-option" data-scenario="springtide-118">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.18 m Inundation</span>
+                <span class="scenario-label">1.18 m Sea level increments</span>
                 <span class="scenario-year">2150</span>
             </div>
             <div class="scenario-option" data-scenario="springtide-154">
                 <div class="scenario-checkbox"></div>
-                <span class="scenario-label">1.54 m Inundation</span>
+                <span class="scenario-label">1.54 m Sea level increments</span>
                 <span class="scenario-year">2250</span>
             </div>
         </div>
@@ -1354,10 +1395,10 @@
     </div>
 
 
-    <!-- Coordinate Display - Compact Bottom Bar with Company Logo -->
+    <!-- Coordinate Display - Compact Bottom Bar with Enlarged Company Logo -->
     <div class="coordinate-display fade-in" id="coordinateDisplay">
         <div class="coordinate-info">
-            <!-- Company Logo Only -->
+            <!-- Enlarged Company Logo -->
             <div class="company-logo-small">
                 <div class="logo-image-small">
                     <!-- Your PNG logo here -->
